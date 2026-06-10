@@ -1,30 +1,64 @@
 'use client';
 import { useState } from 'react';
+import Image from 'next/image';
 import { useAppStore } from '@/store/useAppStore';
 import { t } from '@/lib/i18n';
 import { products as allProducts } from '@/data/products';
-import { yen, getDiscountedPrice } from '@/lib/utils';
+import { yen } from '@/lib/utils';
 
-const CATEGORIES = [
-  { key: 'Desktop', icon: '🖥️', descKey: 'catDesktopDesc' },
-  { key: 'Laptop', icon: '💻', descKey: 'catLaptopDesc' },
-  { key: 'Storage', icon: '💾', descKey: 'catStorageDesc' },
-  { key: 'Memory', icon: '🧠', descKey: 'catMemoryDesc' },
-  { key: 'CPU', icon: '⚡', descKey: 'catCpuDesc' },
-  { key: 'Motherboard', icon: '🔧', descKey: 'catMbDesc' },
-  { key: 'Monitor', icon: '🖥', descKey: 'catMonitorDesc' },
-  { key: 'Network', icon: '📡', descKey: 'catNetworkDesc' },
-  { key: 'Accessory', icon: '🖱️', descKey: 'catAccessoryDesc' },
+// Categories that have a CPU×GPU matrix
+const MATRIX_CATEGORIES = ['Desktop', 'Laptop', 'Server'];
+
+// Main featured categories — shown as large dark photo cards
+const MAIN_CATS = [
+  {
+    key: 'Desktop',
+    labelJa: 'デスクトップ',
+    labelEn: 'Desktop',
+    img: 'https://www.dospara.co.jp/dw/image/v2/BGKW_PRD/on/demandware.static/-/Sites-dospara-catalog-ms/default/dwe9aba79d/img/large/pc/2024/x3_wh_1.png?sw=600',
+  },
+  {
+    key: 'Laptop',
+    labelJa: 'ノートパソコン',
+    labelEn: 'Laptop',
+    img: 'https://www.dospara.co.jp/dw/image/v2/BGKW_PRD/on/demandware.static/-/Sites-dospara-catalog-ms/default/dw43872181/img/large/pc/2025/limit-dx-ax_02_800.png?sw=600',
+  },
+  {
+    key: 'Server',
+    labelJa: 'ワークステーション',
+    labelEn: 'Workstation',
+    img: 'https://www.dospara.co.jp/dw/image/v2/BGKW_PRD/on/demandware.static/-/Sites-dospara-catalog-ms/default/dwe313b252/img/large/pc/2025/case_ge-gd_main.png?sw=600',
+  },
+];
+
+// Secondary categories — shown as small chips
+const SECONDARY_CATS = [
+  { key: 'Storage',     icon: '💾' },
+  { key: 'Memory',      icon: '🧠' },
+  { key: 'CPU',         icon: '⚡' },
+  { key: 'Motherboard', icon: '🔧' },
+  { key: 'Monitor',     icon: '🖥' },
+  { key: 'Network',     icon: '📡' },
+  { key: 'Accessory',   icon: '🖱️' },
 ];
 
 export default function DashboardPage() {
   const { lang, cart, setPage, setFilteredProducts, setIndexCategory } = useAppStore();
   const [search, setSearch] = useState('');
-  const [searchResults, setSearchResults] = useState(allProducts.slice(0, 0));
-  const [searched, setSearched] = useState(false);
 
   const cartTotal = cart.reduce((s, i) => s + i.amount, 0);
   const cartItems = cart.reduce((s, i) => s + i.qty, 0);
+
+  function navigateToCategory(cat: string) {
+    const filtered = allProducts.filter(p => p.category === cat);
+    setFilteredProducts(filtered);
+    setIndexCategory(cat);
+    if (MATRIX_CATEGORIES.includes(cat)) {
+      setPage('index');
+    } else {
+      setPage('products');
+    }
+  }
 
   function doSearch() {
     if (!search.trim()) return;
@@ -35,29 +69,19 @@ export default function DashboardPage() {
       p.category.toLowerCase().includes(q) ||
       Object.values(p.specs).some(v => v.toLowerCase().includes(q))
     );
-    setSearchResults(results);
-    setSearched(true);
     setFilteredProducts(results);
     setPage('products');
   }
 
-  function handleCategoryClick(cat: string) {
-    const filtered = allProducts.filter(p => p.category === cat);
-    setFilteredProducts(filtered);
-    setIndexCategory(cat);
-    setPage('products');
-  }
-
   const totalProducts = allProducts.length;
-  const categories = [...new Set(allProducts.map(p => p.category))].length;
+  const categoryCount = [...new Set(allProducts.map(p => p.category))].length;
   const inStock = allProducts.filter(p => {
-    const s = p.specs['在庫'] || p.specs['Stock'] || '';
-    return s.includes('在庫あり') || s.includes('In Stock');
+    const s = p.specs['在庫'] || '';
+    return s.includes('翌日出荷') || s.includes('In Stock');
   }).length;
 
   return (
     <>
-      {/* Page header */}
       <div className="page-hd">
         <div className="page-hd-row">
           <div>
@@ -75,18 +99,12 @@ export default function DashboardPage() {
             <div className="cb-icon">🛒</div>
             <div>
               <div className="cb-title">{t(lang, 'cartPersistTitle')}</div>
-              <div className="cb-sub">
-                {cartItems} {t(lang, 'cartPersistItems')} · {yen(cartTotal)}
-              </div>
+              <div className="cb-sub">{cartItems} {t(lang, 'cartPersistItems')} · {yen(cartTotal)}</div>
             </div>
           </div>
           <div className="cb-actions">
-            <button className="btn btn-secondary btn-sm" onClick={() => setPage('cart')}>
-              {t(lang, 'viewCart')}
-            </button>
-            <button className="btn btn-primary btn-sm" onClick={() => setPage('cart')}>
-              {t(lang, 'createQuotation')}
-            </button>
+            <button className="btn btn-secondary btn-sm" onClick={() => setPage('cart')}>{t(lang, 'viewCart')}</button>
+            <button className="btn btn-primary btn-sm" onClick={() => setPage('cart')}>{t(lang, 'createQuotation')}</button>
           </div>
         </div>
       )}
@@ -112,17 +130,22 @@ export default function DashboardPage() {
             {t(lang, 'searchBtn')}
           </button>
         </div>
+        {/* Quick-access shortcuts — matrix categories first */}
         <div className="search-grid" style={{ marginTop: 14, gap: 10 }}>
-          {['Desktop', 'Laptop', 'Storage'].map(cat => {
+          {['Desktop', 'Laptop', 'Server'].map(cat => {
             const count = allProducts.filter(p => p.category === cat).length;
+            const icon = cat === 'Desktop' ? '🖥️' : cat === 'Laptop' ? '💻' : '🗄️';
             return (
               <button
                 key={cat}
                 className="btn btn-secondary"
                 style={{ justifyContent: 'flex-start', gap: 8, fontSize: 13, padding: '10px 14px' }}
-                onClick={() => handleCategoryClick(cat)}
+                onClick={() => navigateToCategory(cat)}
               >
-                {cat === 'Desktop' ? '🖥️' : cat === 'Laptop' ? '💻' : '💾'} {t(lang, `cat${cat}`)} ({count})
+                {icon} {t(lang, `cat${cat}`)} ({count})
+                <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--red)', fontWeight: 700 }}>
+                  {lang === 'ja' ? 'マトリックス' : 'Matrix'} →
+                </span>
               </button>
             );
           })}
@@ -138,7 +161,7 @@ export default function DashboardPage() {
         </div>
         <div className="card kpi">
           <div className="kpi-label">{t(lang, 'kpiCategories')}</div>
-          <div className="kpi-val">{categories}</div>
+          <div className="kpi-val">{categoryCount}</div>
           <div className="kpi-note">{t(lang, 'kpiCategoriesNote')}</div>
         </div>
         <div className="card kpi">
@@ -153,26 +176,112 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Category grid */}
-      <div style={{ marginTop: 28, marginBottom: 8 }}>
+      {/* Category showcase */}
+      <div style={{ marginTop: 28, marginBottom: 16 }}>
         <div className="eyebrow">{t(lang, 'browseByCategoryEyebrow')}</div>
-        <h2>{t(lang, 'browseByCategoryTitle')}</h2>
+        <h2 style={{ marginTop: 4 }}>
+          {lang === 'ja' ? 'あらゆるビジネスニーズに応えるラインアップ' : 'A lineup for every business need'}
+        </h2>
       </div>
-      <div className="visual-choice-grid" style={{ marginTop: 16 }}>
-        {CATEGORIES.slice(0, 6).map(cat => {
+
+      {/* Main 3 category photo cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+        {MAIN_CATS.map(cat => {
           const count = allProducts.filter(p => p.category === cat.key).length;
+          const label = lang === 'ja' ? cat.labelJa : cat.labelEn;
           return (
             <button
               key={cat.key}
-              className="visual-choice"
-              onClick={() => handleCategoryClick(cat.key)}
+              onClick={() => navigateToCategory(cat.key)}
+              style={{
+                position: 'relative',
+                background: 'linear-gradient(160deg, #0D1B2A 0%, #152540 60%, #1A2D45 100%)',
+                border: 'none',
+                borderRadius: 10,
+                overflow: 'hidden',
+                cursor: 'pointer',
+                padding: 0,
+                aspectRatio: '4 / 3',
+                display: 'flex',
+                flexDirection: 'column',
+                textAlign: 'left',
+                transition: 'transform .18s, box-shadow .18s',
+              }}
+              onMouseEnter={e => {
+                (e.currentTarget as HTMLButtonElement).style.transform = 'translateY(-4px)';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = '0 20px 48px rgba(13,27,42,.35)';
+              }}
+              onMouseLeave={e => {
+                (e.currentTarget as HTMLButtonElement).style.transform = '';
+                (e.currentTarget as HTMLButtonElement).style.boxShadow = '';
+              }}
             >
-              <div className="vc-icon">{cat.icon}</div>
-              <div>
-                <div className="vc-title">{t(lang, `cat${cat.key}`)}</div>
-                <div className="vc-sub">{t(lang, cat.descKey)}</div>
-                <div className="vc-count">{count} {t(lang, 'products')}</div>
+              {/* Category label — top left */}
+              <div style={{
+                position: 'absolute', top: 14, left: 16, zIndex: 2,
+                color: '#fff', fontSize: 14, fontWeight: 700, letterSpacing: '-.1px',
+                textShadow: '0 1px 4px rgba(0,0,0,.5)',
+              }}>
+                {label}
               </div>
+
+              {/* Product count badge — top right */}
+              <div style={{
+                position: 'absolute', top: 12, right: 12, zIndex: 2,
+                background: 'rgba(204,0,17,.75)', color: '#fff',
+                borderRadius: 999, padding: '2px 8px', fontSize: 10, fontWeight: 700,
+              }}>
+                {count} {t(lang, 'products')}
+              </div>
+
+              {/* Product photo */}
+              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: '44px 12% 0' }}>
+                <Image
+                  src={cat.img}
+                  alt={label}
+                  width={340}
+                  height={260}
+                  style={{ objectFit: 'contain', objectPosition: 'center bottom', width: '100%', height: '100%', filter: 'drop-shadow(0 8px 24px rgba(0,0,0,.45))' }}
+                  unoptimized
+                />
+              </div>
+
+              {/* Bottom gradient overlay with arrow */}
+              <div style={{
+                position: 'absolute', bottom: 0, left: 0, right: 0, zIndex: 2,
+                background: 'linear-gradient(to top, rgba(13,27,42,.72) 0%, transparent 100%)',
+                padding: '20px 16px 12px',
+                display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end',
+              }}>
+                <span style={{ color: 'rgba(255,255,255,.65)', fontSize: 18, fontWeight: 300 }}>→</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Secondary categories — small chips */}
+      <div style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {SECONDARY_CATS.map(cat => {
+          const count = allProducts.filter(p => p.category === cat.key).length;
+          if (count === 0) return null;
+          return (
+            <button
+              key={cat.key}
+              onClick={() => navigateToCategory(cat.key)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                background: '#fff', border: '1px solid var(--line)',
+                borderRadius: 999, padding: '7px 14px',
+                fontSize: 12.5, fontWeight: 600, color: 'var(--ink)',
+                cursor: 'pointer', transition: 'all .14s',
+              }}
+              onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--red)'; (e.currentTarget as HTMLButtonElement).style.color = 'var(--red)'; }}
+              onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--line)'; (e.currentTarget as HTMLButtonElement).style.color = 'var(--ink)'; }}
+            >
+              <span style={{ fontSize: 14 }}>{cat.icon}</span>
+              {t(lang, `cat${cat.key}`)}
+              <span style={{ color: 'var(--subtle)', fontWeight: 400, fontSize: 11 }}>({count})</span>
             </button>
           );
         })}
@@ -180,7 +289,7 @@ export default function DashboardPage() {
 
       {/* Bottom actions */}
       <div style={{ display: 'flex', gap: 12, marginTop: 28, marginBottom: 32, flexWrap: 'wrap' }}>
-        <button className="btn btn-primary btn-lg" onClick={() => setPage('index')}>
+        <button className="btn btn-primary btn-lg" onClick={() => { setIndexCategory('Desktop'); setPage('index'); }}>
           {t(lang, 'startWizard')}
         </button>
         <button className="btn btn-secondary btn-lg" onClick={() => { setFilteredProducts(allProducts); setPage('products'); }}>

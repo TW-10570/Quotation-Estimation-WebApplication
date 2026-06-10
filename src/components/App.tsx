@@ -17,74 +17,100 @@ import QuotationPage from './pages/QuotationPage';
 
 export default function App() {
   const {
-    currentPage, isLoggedIn, showCompareDrawer, showLoginModal,
-    showQuoteModal, toastMsg,
+    currentPage, isLoggedIn,
+    showCompareDrawer, showLoginModal, showQuoteModal, toastMsg,
   } = useAppStore();
 
-  const showTopbar = isLoggedIn && currentPage !== 'login';
   const showWizard = isLoggedIn && !['login', 'dashboard', 'quotation'].includes(currentPage);
 
-  return (
+  /* ── Fixed overlays (position:fixed — sit above everything regardless of DOM order) ── */
+  const overlays = (
     <>
-      {showTopbar && <Topbar />}
       {showCompareDrawer && <CompareDrawer />}
-      {showLoginModal && <LoginModal />}
-      {showQuoteModal && <QuoteCreateModal />}
-      {toastMsg && <Toast msg={toastMsg} />}
-
-      {currentPage === 'login' && <LoginPage />}
-      {currentPage === 'dashboard' && (
-        <div id="dashboard" className="page-anim">
-          <div className="container" style={{ paddingTop: 24 }}>
-            <DashboardPage />
-          </div>
-        </div>
-      )}
-      {currentPage === 'index' && (
-        <div className="page-anim">
-          <div className="container" style={{ paddingTop: 24 }}>
-            {showWizard && <WizardBreadcrumb />}
-            <IndexPage />
-          </div>
-        </div>
-      )}
-      {currentPage === 'products' && (
-        <div className="page-anim">
-          <div className="container" style={{ paddingTop: 24 }}>
-            {showWizard && <WizardBreadcrumb />}
-            <ProductsPage />
-          </div>
-        </div>
-      )}
-      {currentPage === 'specs' && (
-        <div className="page-anim">
-          <div className="container" style={{ paddingTop: 24 }}>
-            {showWizard && <WizardBreadcrumb />}
-            <SpecsPage />
-          </div>
-        </div>
-      )}
-      {currentPage === 'cart' && (
-        <div className="page-anim">
-          <div className="container" style={{ paddingTop: 24 }}>
-            {showWizard && <WizardBreadcrumb />}
-            <CartPage />
-          </div>
-        </div>
-      )}
-      {currentPage === 'complete' && (
-        <div className="completion-bg page-anim">
-          <div className="container" style={{ paddingTop: 24 }}>
-            {showWizard && <WizardBreadcrumb />}
-            <CompletePage />
-          </div>
-        </div>
-      )}
-      {currentPage === 'quotation' && (
-        <div className="quote-bg page-anim">
-          <QuotationPage />
-        </div>
-      )}
+      {showLoginModal    && <LoginModal />}
+      {showQuoteModal    && <QuoteCreateModal />}
+      {toastMsg          && <Toast msg={toastMsg} />}
     </>
+  );
+
+  /* ── Login page: full-screen, own layout, no shell ── */
+  if (!isLoggedIn || currentPage === 'login') {
+    return (
+      <>
+        {overlays}
+        <LoginPage />
+      </>
+    );
+  }
+
+  /* ── Authenticated shell: topbar is fixed height, app-main scrolls ── */
+  return (
+    <div className="app-shell">
+      {overlays}
+      <Topbar />
+
+      <div className="app-main">
+
+        {currentPage === 'dashboard' && (
+          <div id="dashboard" className="page-anim">
+            <div className="container" style={{ paddingTop: 20, paddingBottom: 32 }}>
+              <DashboardPage />
+            </div>
+          </div>
+        )}
+
+        {currentPage === 'index' && (
+          <div className="page-anim" style={{ display: 'flex', flexDirection: 'column' }}>
+            <div className="container" style={{ paddingTop: 20 }}>
+              {showWizard && <WizardBreadcrumb />}
+              <IndexPage />
+            </div>
+          </div>
+        )}
+
+        {currentPage === 'products' && (
+          <div className="page-anim">
+            <div className="container" style={{ paddingTop: 20, paddingBottom: 32 }}>
+              {showWizard && <WizardBreadcrumb />}
+              <ProductsPage />
+            </div>
+          </div>
+        )}
+
+        {currentPage === 'specs' && (
+          <div className="page-anim">
+            <div className="container" style={{ paddingTop: 20, paddingBottom: 32 }}>
+              {showWizard && <WizardBreadcrumb />}
+              <SpecsPage />
+            </div>
+          </div>
+        )}
+
+        {currentPage === 'cart' && (
+          <div className="page-anim">
+            <div className="container" style={{ paddingTop: 20, paddingBottom: 32 }}>
+              {showWizard && <WizardBreadcrumb />}
+              <CartPage />
+            </div>
+          </div>
+        )}
+
+        {currentPage === 'complete' && (
+          <div className="completion-bg page-anim">
+            <div className="container" style={{ paddingTop: 20, paddingBottom: 32 }}>
+              {showWizard && <WizardBreadcrumb />}
+              <CompletePage />
+            </div>
+          </div>
+        )}
+
+        {currentPage === 'quotation' && (
+          <div className="quote-bg page-anim">
+            <QuotationPage />
+          </div>
+        )}
+
+      </div>
+    </div>
   );
 }

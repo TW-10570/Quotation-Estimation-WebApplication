@@ -112,8 +112,15 @@ export function getGpuGroup(p: Product, lang: string): string {
   if (gpu.includes('5060')) return 'RTX 5060';
   if (gpu.includes('5050')) return 'RTX 5050';
   if (gpu.includes('3050')) return 'RTX 3050';
-  if (gpu.includes('内蔵') || gpu.includes('iris') || gpu.includes('radeon') || gpu.includes('オンボード'))
-    return lang === 'ja' ? '内蔵GPU' : 'Integrated';
+  // Discrete Radeon RX (e.g. RX 7600M XT) must be checked BEFORE the integrated catch
+  if (gpu.includes('radeon rx') || gpu.includes('rx 7') || gpu.includes('rx 6')) return 'Radeon RX';
+  // Integrated: Intel UHD/Arc, AMD Radeon iGPU (760M, 880M, 890M, グラフィックス), empty
+  const isIntegrated = gpu === '' ||
+    gpu.includes('内蔵') || gpu.includes('オンボード') || gpu.includes('iris') ||
+    gpu.includes('uhd') || gpu.includes('グラフィックス') || gpu.includes('graphics') ||
+    gpu.includes('arc ') ||
+    (gpu.includes('radeon') && !gpu.includes(' rx'));
+  if (isIntegrated) return lang === 'ja' ? '内蔵GPU' : 'Integrated';
   return lang === 'ja' ? 'その他GPU' : 'Other GPU';
 }
 
